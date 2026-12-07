@@ -36,11 +36,11 @@ jobs:
       - name: Generate .config (F7005MV3 + NPU)
         run: |
           cat > .config <<'EOF'
-CONFIG_TARGET_zte=y
-CONFIG_TARGET_zte_zx279133=y
-CONFIG_TARGET_zte_zx279133_DEVICE_zte_f7005mv3=y
-CONFIG_TARGET_INITRAMFS=y
-EOF
+          CONFIG_TARGET_zte=y
+          CONFIG_TARGET_zte_zx279133=y
+          CONFIG_TARGET_zte_zx279133_DEVICE_zte_f7005mv3=y
+          CONFIG_TARGET_INITRAMFS=y
+          EOF
           make defconfig
           echo "=== 确认 NPU 相关包已进入 .config ==="
           grep -E 'kmod-zte-npu|kmod-zte-fnoffload|kmod-npu-tun|zx-sec|npu-qos|kmod-tls' .config || true
