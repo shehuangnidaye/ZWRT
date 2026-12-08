@@ -33,6 +33,20 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Fix rust host build (CI llvm URL 404)
+        run: |
+          # OpenClash's dependency chain pulls the rust host toolchain. ZWRT's
+          # rust Makefile forces --set=llvm.download-ci-llvm=true, but that CI
+          # artifact is gone (404), so the build dies. Switch to building llvm
+          # from source instead.
+          RUST_MK=feeds/packages/lang/rust/Makefile
+          if [ -f "$RUST_MK" ]; then
+            sed -i 's/--set=llvm\.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/' "$RUST_MK"
+            grep -n 'download-ci-llvm' "$RUST_MK" || true
+          else
+            echo "WARNING: $RUST_MK not found"
+          fi
+
       - name: Add OpenClash source
         run: |
           git clone --depth 1 https://github.com/vernesong/OpenClash.git package/openclash-src
