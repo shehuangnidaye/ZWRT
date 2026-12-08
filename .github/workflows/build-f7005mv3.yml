@@ -1,4 +1,4 @@
-name: Build ZWRT F7005MV3 (NPU + PrismSB + OpenClash)
+name: Build ZWRT F7005MV3 (NPU + PrismSB)
 
 on:
   workflow_dispatch:
@@ -33,28 +33,7 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
-      - name: Fix rust host build (CI llvm URL 404)
-        run: |
-          # OpenClash's dependency chain pulls the rust host toolchain. ZWRT's
-          # rust Makefile forces --set=llvm.download-ci-llvm=true, but that CI
-          # artifact is gone (404), so the build dies. Switch to building llvm
-          # from source instead.
-          RUST_MK=feeds/packages/lang/rust/Makefile
-          if [ -f "$RUST_MK" ]; then
-            sed -i 's/--set=llvm\.download-ci-llvm=true/--set=llvm.download-ci-llvm=false/' "$RUST_MK"
-            grep -n 'download-ci-llvm' "$RUST_MK" || true
-          else
-            echo "WARNING: $RUST_MK not found"
-          fi
-
-      - name: Add OpenClash source
-        run: |
-          git clone --depth 1 https://github.com/vernesong/OpenClash.git package/openclash-src
-          cp -a package/openclash-src/luci-app-openclash package/luci-app-openclash
-          rm -rf package/openclash-src
-          echo "OpenClash $(grep PKG_VERSION package/luci-app-openclash/Makefile | head -1) added"
-
-      - name: Generate .config (F7005MV3 + NPU + SB + OpenClash)
+      - name: Generate .config (F7005MV3 + NPU + SB)
         run: |
           cat > .config <<'EOF'
           CONFIG_TARGET_zte=y
@@ -74,19 +53,10 @@ jobs:
           CONFIG_PACKAGE_kmod-nft-socket=y
           CONFIG_PACKAGE_kmod-nft-core=y
           CONFIG_PACKAGE_nftables-json=y
-          # --- OpenClash 及其依赖 ---
-          CONFIG_PACKAGE_luci-app-openclash=y
-          CONFIG_PACKAGE_dnsmasq-full=y
-          CONFIG_PACKAGE_bash=y
-          CONFIG_PACKAGE_curl=y
-          CONFIG_PACKAGE_ca-bundle=y
-          CONFIG_PACKAGE_ip-full=y
-          CONFIG_PACKAGE_kmod-tun=y
-          CONFIG_PACKAGE_unzip=y
           EOF
           make defconfig
           echo "=== 确认关键包已进入 .config ==="
-          grep -E 'kmod-npu-tun|kmod-nft-tproxy|kmod-nft-socket|kmod-zte-npu|fnoffload|zx-sec|luci-app-openclash' .config || true
+          grep -E 'kmod-npu-tun|kmod-nft-tproxy|kmod-nft-socket|kmod-zte-npu|fnoffload|zx-sec' .config || true
 
       - name: Inject Prism SB (static core + apk + first-boot setup)
         run: |
@@ -136,7 +106,7 @@ jobs:
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ZWRT-F7005MV3-NPU-SB-OpenClash
+          name: ZWRT-F7005MV3-NPU-PrismSB
           path: artifacts/*
           if-no-files-found: error
           retention-days: 30
